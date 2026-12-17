@@ -17,8 +17,16 @@
     "typecheck": "tsc",
     "prepublishOnly": "remix vite:build"
   },
-  "files": ["bin", "public", "build"],
-  "keywords": ["url-shortener", "team", "dynamodb"],
+  "files": [
+    "bin",
+    "public",
+    "build"
+  ],
+  "keywords": [
+    "url-shortener",
+    "team",
+    "dynamodb"
+  ],
   "author": "Mitsuki Ogasahara",
   "license": "MIT",
   "repository": {
@@ -40,6 +48,7 @@
     "@remix-run/serve": "^2.10.3",
     "@rvf/remix": "^0.0.10",
     "@rvf/zod": "^0.0.10",
+    "@types/node": "^20.14.12",
     "express": "^4.19.2",
     "framer-motion": "^11.3.6",
     "isbot": "^4.1.0",

@@ -1,3 +1,4 @@
+import { Database as NodeSQLiteDatabase } from 'node:sqlite'
 // Currently, DynamoDB is supported
 import {
   DynamoDBClient,
@@ -11,7 +12,24 @@ type Record = {
   timestamp: number
 }
 
-export class Database {
+interface IDatabase {
+  put(record: Omit<Record, "timestamp">): Promise<void>;
+  get(id: string): Promise<Record | undefined>;
+}
+
+export function createDatabase(): IDatabase {
+  const dbType = process.env.DATABASE_TYPE || 'sqlite';
+
+  switch (dbType) {
+    case 'dynamodb':
+      return new DynamoDBDatabase();
+    case 'sqlite':
+    default:
+      return new SQLiteDatabase();
+  }
+}
+
+export class DynamoDBDatabase {
   client: DynamoDBClient
   tableName: string
 
@@ -58,5 +76,39 @@ export class Database {
         timestamp: Number(result.Item.timestamp.N!)
       }
     }
+  }
+}
+
+
+
+
+class SQLiteDatabase implements IDatabase {
+  private db: NodeSQLiteDatabase;
+
+  constructor() {
+    this.db = new NodeSQLiteDatabase('url-press.db');
+    this.init();
+  }
+
+  private init() {
+    this.db.exec(`
+      CREATE TABLE IF NOT EXISTS urls (
+        id TEXT PRIMARY KEY,
+        url TEXT NOT NULL,
+        timestamp INTEGER NOT NULL
+      )
+    `);
+  }
+
+  async put(record: Omit<Record, "timestamp">) {
+    const stmt = this.db.prepare('INSERT OR REPLACE INTO urls (id, url, timestamp) VALUES (?, ?, ?)');
+    const timestamp = Math.floor(Date.now() / 1000);
+    stmt.run(record.id, record.url, timestamp);
+  }
+
+  async get(id: string): Promise<Record | undefined> {
+    const stmt = this.db.prepare('SELECT * FROM urls WHERE id = ?');
+    const result = stmt.get(id) as Record | undefined;
+    return result;
   }
 }
